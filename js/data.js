@@ -1,19 +1,41 @@
+// const STATUS_CONFIG = {
+//   new: {
+//     label: "Новый",
+//     badgeClass: "badge--blue",
+//   },
+//   in_progress: {
+//     label: "В работе",
+//     badgeClass: "badge--orange",
+//   },
+//   completed: {
+//     label: "Выполнен",
+//     badgeClass: "badge--green",
+//   },
+//   cancelled: {
+//     label: "Отменен",
+//     badgeClass: "badge--red",
+//   },
+// };
 const STATUS_CONFIG = {
   new: {
     label: "Новый",
     badgeClass: "badge--blue",
+    allowedNext: ["in_progress", "cancelled"],
   },
   in_progress: {
     label: "В работе",
     badgeClass: "badge--orange",
+    allowedNext: ["completed", "cancelled"],
   },
   completed: {
     label: "Выполнен",
     badgeClass: "badge--green",
+    allowedNext: [],
   },
   cancelled: {
     label: "Отменен",
     badgeClass: "badge--red",
+    allowedNext: [],
   },
 };
 

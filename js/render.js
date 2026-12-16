@@ -54,6 +54,17 @@ function renderTable(filteredOrders) {
   tbody.innerHTML = filteredOrders
     .map((order) => {
       const statusInfo = STATUS_CONFIG[order.status] || STATUS_CONFIG.new;
+      const allowedStatuses = [order.status, ...statusInfo.allowedNext];
+      const isFinalStatus = statusInfo.allowedNext.length === 0;
+
+      const optionsHtml = Object.entries(STATUS_CONFIG)
+        .map(([key, config]) => {
+          const isAllowed = allowedStatuses.includes(key);
+          const isSelected = order.status === key ? "selected" : "";
+          const isDisabled = !isAllowed ? "disabled" : "";
+          return `<option value="${key}" ${isSelected} ${isDisabled}>${config.label}</option>`;
+        })
+        .join("");
 
       return `
       <tr data-id="${escapeHtml(order.id)}">
@@ -75,12 +86,16 @@ function renderTable(filteredOrders) {
         <td>${formatDate(order.createdAt)}</td>
         <td class="text-right">
           <div class="row-actions">
-            <select class="status-select" data-action="change-status" aria-label="Изменить статус">
-              <option value="new" ${order.status === "new" ? "selected" : ""}>Новый</option>
-              <option value="in_progress" ${order.status === "in_progress" ? "selected" : ""}>В работе</option>
-              <option value="completed" ${order.status === "completed" ? "selected" : ""}>Выполнен</option>
-              <option value="cancelled" ${order.status === "cancelled" ? "selected" : ""}>Отменен</option>
+            
+                        <select
+              class="status-select"
+              data-action="change-status"
+              aria-label="Изменить статус"
+              ${isFinalStatus ? "disabled" : ""}
+            >
+              ${optionsHtml}
             </select>
+
             <button type="button" class="btn-delete" data-action="delete" title="Удалить заказ" aria-label="Удалить заказ">
               &times;
             </button>

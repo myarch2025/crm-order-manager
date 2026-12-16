@@ -94,18 +94,52 @@ ordersTableBody.addEventListener("change", (event) => {
     updateApp();
   }
 });
+ordersTableBody.addEventListener("change", (event) => {
+  if (event.target.dataset.action !== "change-status") return;
 
-ordersTableBody.addEventListener("click", (event) => {
-  const deleteBtn = event.target.closest('[data-action="delete"]');
-  if (!deleteBtn) return;
-
-  const row = deleteBtn.closest("tr");
+  const row = event.target.closest("tr");
   const orderId = row.dataset.id;
+  const newStatus = event.target.value;
 
-  state.orders = state.orders.filter((item) => item.id !== orderId);
+  const targetOrder = state.orders.find((item) => item.id === orderId);
+  if (!targetOrder) return;
+
+  // 1. Проверяем, разрешен ли переход по правилам
+  const allowed = STATUS_CONFIG[targetOrder.status].allowedNext;
+  if (!allowed.includes(newStatus)) {
+    alert("Недопустимый переход статуса!");
+    updateApp();
+    return;
+  }
+
+  // 2. Запрашиваем подтверждение для финальных статусов
+  if (newStatus === "completed" || newStatus === "cancelled") {
+    const statusLabel = STATUS_CONFIG[newStatus].label;
+    const isConfirmed = confirm(
+      `Перевести заказ ${orderId} в статус «${statusLabel}»? Отменить это действие будет нельзя.`,
+    );
+    if (!isConfirmed) {
+      updateApp();
+      return;
+    }
+  }
+
+  targetOrder.status = newStatus;
   saveOrders(state.orders);
   updateApp();
 });
+
+// ordersTableBody.addEventListener("click", (event) => {
+//   const deleteBtn = event.target.closest('[data-action="delete"]');
+//   if (!deleteBtn) return;
+
+//   const row = deleteBtn.closest("tr");
+//   const orderId = row.dataset.id;
+
+//   state.orders = state.orders.filter((item) => item.id !== orderId);
+//   saveOrders(state.orders);
+//   updateApp();
+// });
 
 // 5. Управление модальным окном (<dialog>)
 const modal = document.getElementById("createOrderModal");
