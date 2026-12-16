@@ -83,7 +83,7 @@ function renderTable(filteredOrders) {
 
       const timerHtml =
         order.status === "new" && order.expiresAt
-          ? `<span class="payment-timer">${escapeHtml(formatTimeLeft(order.expiresAt))}</span>`
+          ? `<span class="payment-timer" data-expires="${order.expiresAt}">${escapeHtml(formatTimeLeft(order.expiresAt))}</span>`
           : "";
 
       const cashboxBtnHtml =

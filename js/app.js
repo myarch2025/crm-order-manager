@@ -220,7 +220,7 @@ ordersTableBody.addEventListener("click", (event) => {
   }
 });
 
-// Фоновый робот: проверяет просрочку оплаты каждую секунду
+// Фоновый робот: обновляет текст таймеров точечно и отменяет просроченные заказы
 setInterval(() => {
   let hasChanges = false;
   const now = Date.now();
@@ -235,14 +235,15 @@ setInterval(() => {
 
   if (hasChanges) {
     saveOrders(state.orders);
+    updateApp(); // Перерисовываем таблицу ТОЛЬКО если какой-то заказ реально отменился
+    return;
   }
 
-  const hasActiveTimers = state.orders.some(
-    (o) => o.status === "new" && o.expiresAt,
-  );
-  if (hasChanges || hasActiveTimers) {
-    updateApp();
-  }
+  // Если ничего не отменилось — обновляем только цифры внутри спанов, не трогая <select>
+  document
+    .querySelectorAll(".payment-timer[data-expires]")
+    .forEach((timerEl) => {
+      const expiresAt = Number(timerEl.dataset.expires);
+      timerEl.textContent = formatTimeLeft(expiresAt);
+    });
 }, 1000);
-
-updateApp();
