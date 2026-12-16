@@ -171,6 +171,8 @@ createForm.addEventListener("submit", (event) => {
   const formData = new FormData(createForm);
   const today = new Date().toISOString().split("T")[0];
 
+  const selectedStatus = formData.get("status");
+
   const newOrder = {
     id: generateNextOrderId(state.orders),
     clientName: formData.get("clientName").trim(),
@@ -179,8 +181,9 @@ createForm.addEventListener("submit", (event) => {
     quantity: Number(formData.get("quantity")),
     unit: formData.get("unit"),
     totalPrice: Number(formData.get("totalPrice")),
-    status: formData.get("status"),
+    status: selectedStatus,
     createdAt: today,
+    expiresAt: selectedStatus === "new" ? Date.now() + 2 * 60 * 1000 : null,
   };
 
   state.orders.unshift(newOrder);
@@ -198,4 +201,48 @@ document.getElementById("resetDemoDataBtn").addEventListener("click", () => {
 });
 
 // Первый запуск при загрузке страницы
+// Имитация автоматического сигнала от кассы / эквайринга
+ordersTableBody.addEventListener("click", (event) => {
+  const payBtn = event.target.closest('[data-action="simulate-payment"]');
+  if (!payBtn) return;
+
+  const row = payBtn.closest("tr");
+  if (!row) return;
+
+  const orderId = row.dataset.id;
+  const targetOrder = state.orders.find((item) => item.id === orderId);
+
+  if (targetOrder && targetOrder.status === "new") {
+    targetOrder.status = "paid";
+    targetOrder.expiresAt = null;
+    saveOrders(state.orders);
+    updateApp();
+  }
+});
+
+// Фоновый робот: проверяет просрочку оплаты каждую секунду
+setInterval(() => {
+  let hasChanges = false;
+  const now = Date.now();
+
+  state.orders.forEach((order) => {
+    if (order.status === "new" && order.expiresAt && now >= order.expiresAt) {
+      order.status = "cancelled";
+      order.expiresAt = null;
+      hasChanges = true;
+    }
+  });
+
+  if (hasChanges) {
+    saveOrders(state.orders);
+  }
+
+  const hasActiveTimers = state.orders.some(
+    (o) => o.status === "new" && o.expiresAt,
+  );
+  if (hasChanges || hasActiveTimers) {
+    updateApp();
+  }
+}, 1000);
+
 updateApp();

@@ -18,6 +18,15 @@ function formatDate(isoDate) {
   const [year, month, day] = isoDate.split("-");
   return `${day}.${month}.${year}`;
 }
+function formatTimeLeft(expiresAt) {
+  if (!expiresAt) return "";
+  const diff = expiresAt - Date.now();
+  if (diff <= 0) return "Время истекло...";
+
+  const mins = Math.floor(diff / 60000);
+  const secs = Math.floor((diff % 60000) / 1000);
+  return `Осталось: ${mins}:${secs < 10 ? "0" : ""}${secs}`;
+}
 
 // Пересчёт 4 карточек сверху (считается по всем заказам, без учёта фильтров)
 function renderKPI(allOrders) {
@@ -62,12 +71,25 @@ function renderTable(filteredOrders) {
 
       const optionsHtml = Object.entries(STATUS_CONFIG)
         .map(([key, config]) => {
-          const isAllowed = allowedStatuses.includes(key);
+          // Вручную в select нельзя поставить 'paid' — это делает только касса
+          const isManualAllowed =
+            allowedStatuses.includes(key) &&
+            (key !== "paid" || order.status === "paid");
           const isSelected = order.status === key ? "selected" : "";
-          const isDisabled = !isAllowed ? "disabled" : "";
-          return `<option value="${key}" ${isSelected} ${isDisabled}>${config.label}</option>`;
+          const isDisabled = !isManualAllowed ? "disabled" : "";
+          return `<option value="${escapeHtml(key)}" ${isSelected} ${isDisabled}>${escapeHtml(config.label)}</option>`;
         })
         .join("");
+
+      const timerHtml =
+        order.status === "new" && order.expiresAt
+          ? `<span class="payment-timer">${escapeHtml(formatTimeLeft(order.expiresAt))}</span>`
+          : "";
+
+      const cashboxBtnHtml =
+        order.status === "new"
+          ? `<button type="button" class="btn-cashbox" data-action="simulate-payment" title="Имитировать сигнал оплаты от кассы">💳 Оплата</button>`
+          : "";
 
       return `
       <tr data-id="${escapeHtml(order.id)}">
@@ -84,15 +106,14 @@ function renderTable(filteredOrders) {
           <span class="cell-price">${currencyFormatter.format(order.totalPrice)}</span>
         </td>
         <td>
-                <td>
           <span class="badge ${escapeHtml(statusInfo.badgeClass)}">${escapeHtml(statusInfo.label)}</span>
+          ${timerHtml}
         </td>
         <td>${escapeHtml(formatDate(order.createdAt))}</td>
-
         <td class="text-right">
           <div class="row-actions">
-            
-                        <select
+            ${cashboxBtnHtml}
+            <select
               class="status-select"
               data-action="change-status"
               aria-label="Изменить статус"
@@ -100,7 +121,6 @@ function renderTable(filteredOrders) {
             >
               ${optionsHtml}
             </select>
-
             <button type="button" class="btn-delete" data-action="delete" title="Удалить заказ" aria-label="Удалить заказ">
               &times;
             </button>

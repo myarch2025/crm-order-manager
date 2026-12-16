@@ -1,25 +1,12 @@
-// const STATUS_CONFIG = {
-//   new: {
-//     label: "Новый",
-//     badgeClass: "badge--blue",
-//   },
-//   in_progress: {
-//     label: "В работе",
-//     badgeClass: "badge--orange",
-//   },
-//   completed: {
-//     label: "Выполнен",
-//     badgeClass: "badge--green",
-//   },
-//   cancelled: {
-//     label: "Отменен",
-//     badgeClass: "badge--red",
-//   },
-// };
 const STATUS_CONFIG = {
   new: {
-    label: "Новый",
+    label: "Новый/Ожидает оплаты",
     badgeClass: "badge--blue",
+    allowedNext: ["paid", "cancelled"],
+  },
+  paid: {
+    label: "Оплачен • В работу!",
+    badgeClass: "badge--priority",
     allowedNext: ["in_progress", "cancelled"],
   },
   in_progress: {
@@ -50,6 +37,7 @@ const initialOrders = [
     totalPrice: 186000,
     status: "completed",
     createdAt: "2026-12-10",
+    expiresAt: null,
   },
   {
     id: "ORD-1002",
@@ -59,8 +47,9 @@ const initialOrders = [
     quantity: 45,
     unit: "уп.",
     totalPrice: 54000,
-    status: "in_progress",
-    createdAt: "2026-12-12",
+    status: "paid",
+    createdAt: "2026-12-16",
+    expiresAt: null,
   },
   {
     id: "ORD-1003",
@@ -71,7 +60,8 @@ const initialOrders = [
     unit: "м²",
     totalPrice: 91000,
     status: "new",
-    createdAt: "2026-12-14",
+    createdAt: "2026-12-16",
+    expiresAt: Date.now() + 2 * 60 * 1000,
   },
   {
     id: "ORD-1004",
@@ -81,8 +71,9 @@ const initialOrders = [
     quantity: 30,
     unit: "шт.",
     totalPrice: 28500,
-    status: "new",
+    status: "in_progress",
     createdAt: "2026-12-15",
+    expiresAt: null,
   },
   {
     id: "ORD-1005",
@@ -94,6 +85,7 @@ const initialOrders = [
     totalPrice: 31200,
     status: "cancelled",
     createdAt: "2026-12-11",
+    expiresAt: null,
   },
   {
     id: "ORD-1006",
@@ -105,5 +97,6 @@ const initialOrders = [
     totalPrice: 46000,
     status: "completed",
     createdAt: "2026-12-13",
+    expiresAt: null,
   },
 ];
