@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="css/variables.css" />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/layout.css" />
+    <link rel="stylesheet" href="css/components.css" />
+
+    <title>CRM</title>
+  </head>
+  <body>
+    <!-- Общий контейнер приложения (App Shell) -->
+    <div class="app-layout">
+      <!-- 1. Левая боковая панель навигации -->
+      <aside class="sidebar">
+        <div class="sidebar__logo">
+          <span class="sidebar__logo-icon">▪</span>
+          <span class="sidebar__logo-text">СтройСнаб CRM</span>
+        </div>
+
+        <nav class="sidebar__nav">
+          <ul class="nav-list">
+            <li class="nav-list__item">
+              <a href="#orders" class="nav-list__link nav-list__link--active"
+                >Заказы</a
+              >
+            </li>
+            <li class="nav-list__item">
+              <a href="#analytics" class="nav-list__link">Аналитика</a>
+            </li>
+            <li class="nav-list__item">
+              <a href="#clients" class="nav-list__link">Клиенты</a>
+            </li>
+            <li class="nav-list__item">
+              <a href="#catalog" class="nav-list__link">Номенклатура</a>
+            </li>
+          </ul>
+        </nav>
+
+        <div class="sidebar__footer">
+          <button type="button" class="btn btn--ghost" id="resetDemoDataBtn">
+            Сбросить демо-данные
+          </button>
+        </div>
+      </aside>
+
+      <!-- 2. Правая основная часть (шапка + скроллящаяся рабочая область) -->
+      <div class="app-main-wrapper">
+        <!-- Верхняя панель (Header) -->
+        <header class="topbar">
+          <div class="topbar__search">
+            <label for="searchInput" class="visually-hidden"
+              >Поиск заказов</label
+            >
+            <input
+              type="search"
+              id="searchInput"
+              class="input input--search"
+              placeholder="Поиск по номеру (ORD-1001) или клиенту..."
+              autocomplete="off" />
+          </div>
+
+          <div class="topbar__actions">
+            <button
+              type="button"
+              class="btn btn--primary"
+              id="openCreateModalBtn">
+              + Новый заказ
+            </button>
+            <div class="user-profile">
+              <span class="user-profile__avatar">МД</span>
+              <span class="user-profile__name">Менеджер отдела</span>
+            </div>
+          </div>
+        </header>
+
+        <!-- Рабочая область (Main) -->
+        <main class="main-content">
+          <!-- Заголовок страницы -->
+          <div class="page-header">
+            <h1 class="page-header__title">Управление заказами</h1>
+            <p class="page-header__subtitle">
+              Сводка по текущим отгрузкам и заявкам клиентов
+            </p>
+          </div>
+
+          <!-- Секция 1: Виджеты дашборда (KPI) -->
+          <section class="kpi-grid" aria-label="Ключевые показатели">
+            <article class="kpi-card">
+              <span class="kpi-card__label">Всего заказов</span>
+              <strong class="kpi-card__value" id="statTotalOrders">0</strong>
+            </article>
+
+            <article class="kpi-card">
+              <span class="kpi-card__label">Общая выручка</span>
+              <strong class="kpi-card__value" id="statTotalRevenue">0 ₽</strong>
+            </article>
+
+            <article class="kpi-card">
+              <span class="kpi-card__label">В работе</span>
+              <strong
+                class="kpi-card__value kpi-card__value--warning"
+                id="statInProgress"
+                >0</strong
+              >
+            </article>
+
+            <article class="kpi-card">
+              <span class="kpi-card__label">Выполнено</span>
+              <strong
+                class="kpi-card__value kpi-card__value--success"
+                id="statCompleted"
+                >0</strong
+              >
+            </article>
+          </section>
+
+          <!-- Секция 2: Панель фильтров и сортировки -->
+          <section class="toolbar" aria-label="Фильтрация заказов">
+            <div
+              class="filter-tabs"
+              id="statusFilterGroup"
+              role="group"
+              aria-label="Фильтр по статусу">
+              <button
+                type="button"
+                class="filter-tab filter-tab--active"
+                data-status="all">
+                Все
+              </button>
+              <button type="button" class="filter-tab" data-status="new">
+                Новые
+              </button>
+              <button
+                type="button"
+                class="filter-tab"
+                data-status="in_progress">
+                В работе
+              </button>
+              <button type="button" class="filter-tab" data-status="completed">
+                Выполнены
+              </button>
+              <button type="button" class="filter-tab" data-status="cancelled">
+                Отменены
+              </button>
+            </div>
+
+            <div class="toolbar__sort">
+              <label for="sortSelect" class="toolbar__sort-label"
+                >Сортировка:</label
+              >
+              <select id="sortSelect" class="select">
+                <option value="createdAt-desc">Сначала новые (по дате)</option>
+                <option value="createdAt-asc">Сначала старые (по дате)</option>
+                <option value="totalPrice-desc">По убыванию суммы</option>
+                <option value="totalPrice-asc">По возрастанию суммы</option>
+              </select>
+            </div>
+          </section>
+
+          <!-- Секция 3: Таблица заказов -->
+          <section class="table-card" aria-label="Список заказов">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>№ Заказа</th>
+                    <th>Клиент</th>
+                    <th>Позиция и объем</th>
+                    <th class="text-right">Сумма</th>
+                    <th>Статус</th>
+                    <th>Дата</th>
+                    <th class="text-right">Действия</th>
+                  </tr>
+                </thead>
+                <!-- Сюда JS будет рендерить строки <tr> из массива orders -->
+                <tbody id="ordersTableBody"></tbody>
+              </table>
+            </div>
+
+            <!-- Заглушка, если по фильтрам ничего не найдено (управляется через атрибут hidden) -->
+            <div class="empty-state" id="emptyState" hidden>
+              <p class="empty-state__title">Заказы не найдены</p>
+              <p class="empty-state__desc">
+                Попробуйте изменить параметры поиска или сбросить фильтр
+                статусов.
+              </p>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- 3. Нативное модальное окно создания заказа (<dialog>) -->
+    <dialog class="modal" id="createOrderModal">
+      <div class="modal__container">
+        <header class="modal__header">
+          <h2 class="modal__title">Новый заказ</h2>
+          <button
+            type="button"
+            class="modal__close"
+            id="closeModalBtn"
+            aria-label="Закрыть окно">
+            &times;
+          </button>
+        </header>
+
+        <form class="form" id="createOrderForm">
+          <div class="form__group">
+            <label for="clientName" class="form__label"
+              >Клиент или организация *</label
+            >
+            <input
+              type="text"
+              id="clientName"
+              name="clientName"
+              class="input"
+              placeholder="Например: ООО «СибСтрой»"
+              required />
+          </div>
+
+          <div class="form__group">
+            <label for="clientPhone" class="form__label">Телефон *</label>
+            <input
+              type="tel"
+              id="clientPhone"
+              name="clientPhone"
+              class="input"
+              placeholder="+7 (999) 000-00-00"
+              required />
+          </div>
+
+          <div class="form__group">
+            <label for="productName" class="form__label"
+              >Наименование товара *</label
+            >
+            <input
+              type="text"
+              id="productName"
+              name="productName"
+              class="input"
+              placeholder="Например: Доска обрезная 50×150×6000"
+              required />
+          </div>
+
+          <div class="form__row">
+            <div class="form__group">
+              <label for="quantity" class="form__label">Количество *</label>
+              <input
+                type="number"
+                id="quantity"
+                name="quantity"
+                class="input"
+                min="1"
+                step="any"
+                value="1"
+                required />
+            </div>
+
+            <div class="form__group">
+              <label for="unit" class="form__label">Ед. изм. *</label>
+              <select id="unit" name="unit" class="select">
+                <option value="шт.">шт.</option>
+                <option value="м³">м³</option>
+                <option value="м²">м²</option>
+                <option value="уп.">уп.</option>
+                <option value="меш.">меш.</option>
+                <option value="лист">лист</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form__row">
+            <div class="form__group">
+              <label for="totalPrice" class="form__label"
+                >Итоговая сумма (₽) *</label
+              >
+              <input
+                type="number"
+                id="totalPrice"
+                name="totalPrice"
+                class="input"
+                min="1"
+                step="1"
+                placeholder="15000"
+                required />
+            </div>
+
+            <div class="form__group">
+              <label for="status" class="form__label">Начальный статус</label>
+              <select id="status" name="status" class="select">
+                <option value="new">Новый</option>
+                <option value="in_progress">В работе</option>
+                <option value="completed">Выполнен</option>
+              </select>
+            </div>
+          </div>
+
+          <footer class="modal__footer">
+            <button
+              type="button"
+              class="btn btn--secondary"
+              id="cancelModalBtn">
+              Отмена
+            </button>
+            <button type="submit" class="btn btn--primary">
+              Создать заказ
+            </button>
+          </footer>
+        </form>
+      </div>
+    </dialog>
+    <script src="js/data.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/render.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>

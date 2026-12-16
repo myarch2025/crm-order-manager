@@ -1,0 +1,140 @@
+/* Жесткая сетка на всю высоту экрана */
+.app-layout {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) 1fr;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* Левый сайдбар */
+.sidebar {
+  background-color: var(--color-bg-sidebar);
+  color: var(--color-text-inverse);
+  display: flex;
+  flex-direction: column;
+  padding: 20px 16px;
+}
+
+.sidebar__logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 24px;
+  font-size: 17px;
+  font-weight: 700;
+  border-bottom: 1px solid #1f2937;
+}
+
+.sidebar__logo-icon {
+  color: var(--color-primary);
+  font-size: 20px;
+}
+
+.sidebar__nav {
+  margin-top: 20px;
+  flex: 1;
+}
+
+.nav-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nav-list__link {
+  display: block;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-sidebar);
+  text-decoration: none;
+  font-weight: 500;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.nav-list__link:hover,
+.nav-list__link--active {
+  background-color: var(--color-bg-sidebar-hover);
+  color: var(--color-text-inverse);
+}
+
+.sidebar__footer {
+  padding-top: 16px;
+  border-top: 1px solid #1f2937;
+}
+
+/* Правая область (шапка + скролл контента) */
+.app-main-wrapper {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.topbar {
+  height: var(--topbar-height);
+  min-height: var(--topbar-height);
+  background-color: var(--color-bg-surface);
+  border-bottom: 1px solid var(--color-border);
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.topbar__search {
+  width: 100%;
+  max-width: 380px;
+}
+
+.topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.user-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.user-profile__avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-info-bg);
+  color: var(--color-primary);
+  font-weight: 600;
+  font-size: 13px;
+  display: grid;
+  place-items: center;
+}
+
+.user-profile__name {
+  font-weight: 500;
+  color: var(--color-text-main);
+}
+
+/* Независимый скролл рабочей области */
+.main-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.page-header__title {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.page-header__subtitle {
+  color: var(--color-text-muted);
+  margin-top: 2px;
+}

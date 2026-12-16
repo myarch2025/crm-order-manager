@@ -1,0 +1,11 @@
+# Настройки редактора VS Code
+.vscode/
+
+# Системные файлы Windows и macOS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Зависимости и логи (на случай, если позже подключите npm или сборщик)
+node_modules/
+npm-debug.log*
