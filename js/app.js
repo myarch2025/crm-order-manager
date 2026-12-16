@@ -84,35 +84,23 @@ ordersTableBody.addEventListener("change", (event) => {
   if (event.target.dataset.action !== "change-status") return;
 
   const row = event.target.closest("tr");
-  const orderId = row.dataset.id;
-  const newStatus = event.target.value;
+  if (!row) return;
 
-  const targetOrder = state.orders.find((item) => item.id === orderId);
-  if (targetOrder) {
-    targetOrder.status = newStatus;
-    saveOrders(state.orders);
-    updateApp();
-  }
-});
-ordersTableBody.addEventListener("change", (event) => {
-  if (event.target.dataset.action !== "change-status") return;
-
-  const row = event.target.closest("tr");
   const orderId = row.dataset.id;
   const newStatus = event.target.value;
 
   const targetOrder = state.orders.find((item) => item.id === orderId);
   if (!targetOrder) return;
 
-  // 1. Проверяем, разрешен ли переход по правилам
-  const allowed = STATUS_CONFIG[targetOrder.status].allowedNext;
+  // 1. Проверка разрешённого перехода (State Machine)
+  const allowed = STATUS_CONFIG[targetOrder.status]?.allowedNext || [];
   if (!allowed.includes(newStatus)) {
     alert("Недопустимый переход статуса!");
     updateApp();
     return;
   }
 
-  // 2. Запрашиваем подтверждение для финальных статусов
+  // 2. Подтверждение для финальных статусов
   if (newStatus === "completed" || newStatus === "cancelled") {
     const statusLabel = STATUS_CONFIG[newStatus].label;
     const isConfirmed = confirm(
@@ -129,17 +117,29 @@ ordersTableBody.addEventListener("change", (event) => {
   updateApp();
 });
 
-// ordersTableBody.addEventListener("click", (event) => {
-//   const deleteBtn = event.target.closest('[data-action="delete"]');
-//   if (!deleteBtn) return;
+ordersTableBody.addEventListener("click", (event) => {
+  const deleteBtn = event.target.closest('[data-action="delete"]');
+  if (!deleteBtn) return;
 
-//   const row = deleteBtn.closest("tr");
-//   const orderId = row.dataset.id;
+  const row = deleteBtn.closest("tr");
+  if (!row) return;
 
-//   state.orders = state.orders.filter((item) => item.id !== orderId);
-//   saveOrders(state.orders);
-//   updateApp();
-// });
+  const orderId = row.dataset.id;
+  const targetOrder = state.orders.find((item) => item.id === orderId);
+  if (!targetOrder) return;
+
+  // Запрещаем удалять выполненные заказы (опционально, но защищает отчётность)
+  if (targetOrder.status === "completed") {
+    alert("Нельзя удалить выполненный заказ.");
+    return;
+  }
+
+  if (!confirm(`Удалить заказ ${orderId}?`)) return;
+
+  state.orders = state.orders.filter((item) => item.id !== orderId);
+  saveOrders(state.orders);
+  updateApp();
+});
 
 // 5. Управление модальным окном (<dialog>)
 const modal = document.getElementById("createOrderModal");

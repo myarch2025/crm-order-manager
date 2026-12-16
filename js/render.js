@@ -5,10 +5,13 @@ const currencyFormatter = new Intl.NumberFormat("ru-RU", {
 });
 
 // Защита от XSS при выводе пользовательского текста
-function escapeHtml(str) {
-  const div = document.createElement("div");
-  div.textContent = str;
-  return div.innerHTML;
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 function formatDate(isoDate) {
@@ -81,9 +84,11 @@ function renderTable(filteredOrders) {
           <span class="cell-price">${currencyFormatter.format(order.totalPrice)}</span>
         </td>
         <td>
-          <span class="badge ${statusInfo.badgeClass}">${statusInfo.label}</span>
+                <td>
+          <span class="badge ${escapeHtml(statusInfo.badgeClass)}">${escapeHtml(statusInfo.label)}</span>
         </td>
-        <td>${formatDate(order.createdAt)}</td>
+        <td>${escapeHtml(formatDate(order.createdAt))}</td>
+
         <td class="text-right">
           <div class="row-actions">
             
