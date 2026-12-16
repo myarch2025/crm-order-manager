@@ -24,6 +24,14 @@ function updateApp() {
       return matchesStatus && matchesSearch;
     })
     .sort((a, b) => {
+      // 1. Приоритет бизнес-логики: заказы 'paid' всегда поднимаются на самый верх
+      const isAPaid = a.status === "paid";
+      const isBPaid = b.status === "paid";
+
+      if (isAPaid && !isBPaid) return -1; // a идёт выше b
+      if (!isAPaid && isBPaid) return 1; // b идёт выше a
+
+      // 2. Обычная сортировка (по дате или сумме) для остальных заказов и внутри группы 'paid'
       const direction = state.sortOrder === "asc" ? 1 : -1;
 
       if (state.sortBy === "totalPrice") {
