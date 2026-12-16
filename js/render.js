@@ -29,11 +29,14 @@ function formatTimeLeft(expiresAt) {
 }
 
 // Пересчёт 4 карточек сверху (считается по всем заказам, без учёта фильтров)
+// Статусы, по которым деньги уже поступили в кассу/на счёт
+const REVENUE_STATUSES = ["paid", "in_progress", "completed"];
+
 function renderKPI(allOrders) {
   const totalOrders = allOrders.length;
 
   const totalRevenue = allOrders
-    .filter((order) => order.status !== "cancelled")
+    .filter((order) => REVENUE_STATUSES.includes(order.status))
     .reduce((sum, order) => sum + order.totalPrice, 0);
 
   const inProgressCount = allOrders.filter(
