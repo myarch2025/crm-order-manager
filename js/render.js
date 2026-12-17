@@ -68,17 +68,12 @@ function renderTable(filteredOrders) {
 
   tbody.innerHTML = filteredOrders
     .map((order) => {
-      const specialMarkHtml = order.isSpecialControl
-        ? `<span class="special-flag" title="Заказ создан в обход этапа оплаты через кассу">⚠️ Особый контроль</span> `
-        : "";
-
       const statusInfo = STATUS_CONFIG[order.status] || STATUS_CONFIG.new;
       const allowedStatuses = [order.status, ...statusInfo.allowedNext];
       const isFinalStatus = statusInfo.allowedNext.length === 0;
 
       const optionsHtml = Object.entries(STATUS_CONFIG)
         .map(([key, config]) => {
-          // Вручную в select нельзя поставить 'paid' — это делает только касса
           const isManualAllowed =
             allowedStatuses.includes(key) &&
             (key !== "paid" || order.status === "paid");
@@ -88,19 +83,43 @@ function renderTable(filteredOrders) {
         })
         .join("");
 
+      // 1. Таймер для обычных новых заказов
       const timerHtml =
         order.status === "new" && order.expiresAt
           ? `<span class="payment-timer" data-expires="${order.expiresAt}">${escapeHtml(formatTimeLeft(order.expiresAt))}</span>`
           : "";
 
-      const cashboxBtnHtml =
-        order.status === "new"
-          ? `<button type="button" class="btn-cashbox" data-action="simulate-payment" title="Имитировать сигнал оплаты от кассы">💳 Оплата</button>`
-          : "";
+      // 2. Причина отмены (если контрольный заказ был отменён)
+      const cancelReasonHtml = order.cancelReason
+        ? `<span class="cell-sub">Причина: ${escapeHtml(order.cancelReason)}</span>`
+        : "";
+
+      // 3. Метка особого контроля под номером заказа
+      const specialMarkHtml = order.isSpecialControl
+        ? `<span class="special-flag" title="Заказ создан в обход этапа оплаты через кассу">⚠️ Особый контроль</span>`
+        : "";
+
+      // 4. Кнопка оплаты: для новых — "Оплата", для нестандартных — "Закрыть долг"
+      let cashboxBtnHtml = "";
+      if (order.status === "new") {
+        cashboxBtnHtml = `<button type="button" class="btn-cashbox" data-action="simulate-payment" title="Имитировать сигнал оплаты от кассы">💳 Оплата</button>`;
+      } else if (order.isSpecialControl && order.status !== "cancelled") {
+        cashboxBtnHtml = `<button type="button" class="btn-cashbox" data-action="resolve-special" title="Подтвердить поступление оплаты и снять с контроля">💳 Закрыть долг</button>`;
+      }
+
+      // 5. Блокируем удаление для выполненных и контрольных заказов
+      const isDeleteLocked =
+        order.status === "completed" || order.isSpecialControl;
+      const deleteTitle = isDeleteLocked
+        ? "Удаление запрещено для выполненных и контрольных заказов"
+        : "Удалить заказ";
 
       return `
       <tr data-id="${escapeHtml(order.id)}" class="${order.isSpecialControl ? "row--special" : ""}">
-        <td><span class="cell-main">${escapeHtml(order.id)}</span>  ${specialMarkHtml}</td>
+        <td>
+          <span class="cell-main">${escapeHtml(order.id)}</span>
+          ${specialMarkHtml}
+        </td>
         <td>
           <span class="cell-main">${escapeHtml(order.clientName)}</span>
           <span class="cell-sub">${escapeHtml(order.clientPhone)}</span>
@@ -115,6 +134,7 @@ function renderTable(filteredOrders) {
         <td>
           <span class="badge ${escapeHtml(statusInfo.badgeClass)}">${escapeHtml(statusInfo.label)}</span>
           ${timerHtml}
+          ${cancelReasonHtml}
         </td>
         <td>${escapeHtml(formatDate(order.createdAt))}</td>
         <td class="text-right">
@@ -128,7 +148,14 @@ function renderTable(filteredOrders) {
             >
               ${optionsHtml}
             </select>
-            <button type="button" class="btn-delete" data-action="delete" title="Удалить заказ" aria-label="Удалить заказ">
+            <button
+              type="button"
+              class="btn-delete"
+              data-action="delete"
+              title="${deleteTitle}"
+              aria-label="Удалить заказ"
+              ${isDeleteLocked ? "disabled" : ""}
+            >
               &times;
             </button>
           </div>
@@ -138,6 +165,7 @@ function renderTable(filteredOrders) {
     })
     .join("");
 }
+
 // Отрисовка экрана аналитики и графиков
 function renderAnalytics(allOrders) {
   const paidOrders = allOrders.filter((o) =>

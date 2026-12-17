@@ -139,6 +139,26 @@ ordersTableBody.addEventListener("change", (event) => {
 });
 
 ordersTableBody.addEventListener("click", (event) => {
+  const resolveBtn = event.target.closest('[data-action="resolve-special"]');
+  if (resolveBtn) {
+    const row = resolveBtn.closest("tr");
+    const orderId = row?.dataset.id;
+    const targetOrder = state.orders.find((item) => item.id === orderId);
+
+    if (targetOrder && targetOrder.isSpecialControl) {
+      if (
+        confirm(
+          `Подтвердить поступление оплаты по заказу ${orderId} и снять его с особого контроля?`,
+        )
+      ) {
+        targetOrder.isSpecialControl = false;
+        saveOrders(state.orders);
+        updateApp();
+      }
+    }
+    return;
+  }
+
   const deleteBtn = event.target.closest('[data-action="delete"]');
   if (!deleteBtn) return;
 
@@ -159,6 +179,22 @@ ordersTableBody.addEventListener("click", (event) => {
 
   state.orders = state.orders.filter((item) => item.id !== orderId);
   saveOrders(state.orders);
+  if (newStatus === "cancelled" && targetOrder.isSpecialControl) {
+    const reason = prompt(
+      `Заказ ${orderId} находится на особом контроле. Укажите причину отмены / возврата на склад:`,
+    );
+    if (!reason || !reason.trim()) {
+      alert(
+        "Отмена не выполнена: для контрольного заказа обязательно указать причину.",
+      );
+      updateApp();
+      return;
+    }
+
+    targetOrder.cancelReason = reason.trim();
+    targetOrder.isSpecialControl = false; // Снимаем с контроля, так как причина зафиксирована
+  }
+
   updateApp();
 });
 
