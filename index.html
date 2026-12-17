@@ -78,120 +78,193 @@
 
         <!-- Рабочая область (Main) -->
         <main class="main-content">
-          <!-- Заголовок страницы -->
-          <div class="page-header">
-            <h1 class="page-header__title">Управление заказами</h1>
-            <p class="page-header__subtitle">
-              Сводка по текущим отгрузкам и заявкам клиентов
-            </p>
-          </div>
-
-          <!-- Секция 1: Виджеты дашборда (KPI) -->
-          <section class="kpi-grid" aria-label="Ключевые показатели">
-            <article class="kpi-card">
-              <span class="kpi-card__label">Всего заказов</span>
-              <strong class="kpi-card__value" id="statTotalOrders">0</strong>
-            </article>
-
-            <article class="kpi-card">
-              <span class="kpi-card__label">Общая выручка</span>
-              <strong class="kpi-card__value" id="statTotalRevenue">0 ₽</strong>
-            </article>
-
-            <article class="kpi-card">
-              <span class="kpi-card__label">В работе</span>
-              <strong
-                class="kpi-card__value kpi-card__value--warning"
-                id="statInProgress"
-                >0</strong
-              >
-            </article>
-
-            <article class="kpi-card">
-              <span class="kpi-card__label">Выполнено</span>
-              <strong
-                class="kpi-card__value kpi-card__value--success"
-                id="statCompleted"
-                >0</strong
-              >
-            </article>
-          </section>
-
-          <!-- Секция 2: Панель фильтров и сортировки -->
-          <section class="toolbar" aria-label="Фильтрация заказов">
-            <div
-              class="filter-tabs"
-              id="statusFilterGroup"
-              role="group"
-              aria-label="Фильтр по статусу">
-              <button
-                type="button"
-                class="filter-tab filter-tab--active"
-                data-status="all">
-                Все
-              </button>
-              <button type="button" class="filter-tab" data-status="new">
-                Новые
-              </button>
-              <button type="button" class="filter-tab" data-status="paid">
-                Оплачены
-              </button>
-              <button
-                type="button"
-                class="filter-tab"
-                data-status="in_progress">
-                В работе
-              </button>
-              <button type="button" class="filter-tab" data-status="completed">
-                Выполнены
-              </button>
-              <button type="button" class="filter-tab" data-status="cancelled">
-                Отменены
-              </button>
-            </div>
-
-            <div class="toolbar__sort">
-              <label for="sortSelect" class="toolbar__sort-label"
-                >Сортировка:</label
-              >
-              <select id="sortSelect" class="select">
-                <option value="createdAt-desc">Сначала новые (по дате)</option>
-                <option value="createdAt-asc">Сначала старые (по дате)</option>
-                <option value="totalPrice-desc">По убыванию суммы</option>
-                <option value="totalPrice-asc">По возрастанию суммы</option>
-              </select>
-            </div>
-          </section>
-
-          <!-- Секция 3: Таблица заказов -->
-          <section class="table-card" aria-label="Список заказов">
-            <div class="table-responsive">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>№ Заказа</th>
-                    <th>Клиент</th>
-                    <th>Позиция и объем</th>
-                    <th class="text-right">Сумма</th>
-                    <th>Статус</th>
-                    <th>Дата</th>
-                    <th class="text-right">Действия</th>
-                  </tr>
-                </thead>
-                <!-- Сюда JS будет рендерить строки <tr> из массива orders -->
-                <tbody id="ordersTableBody"></tbody>
-              </table>
-            </div>
-
-            <!-- Заглушка, если по фильтрам ничего не найдено (управляется через атрибут hidden) -->
-            <div class="empty-state" id="emptyState" hidden>
-              <p class="empty-state__title">Заказы не найдены</p>
-              <p class="empty-state__desc">
-                Попробуйте изменить параметры поиска или сбросить фильтр
-                статусов.
+          <div id="ordersView">
+            <!-- Заголовок страницы -->
+            <div class="page-header">
+              <h1 class="page-header__title">Управление заказами</h1>
+              <p class="page-header__subtitle">
+                Сводка по текущим отгрузкам и заявкам клиентов
               </p>
             </div>
-          </section>
+
+            <!-- Секция 1: Виджеты дашборда (KPI) -->
+            <section class="kpi-grid" aria-label="Ключевые показатели">
+              <article class="kpi-card">
+                <span class="kpi-card__label">Всего заказов</span>
+                <strong class="kpi-card__value" id="statTotalOrders">0</strong>
+              </article>
+
+              <article class="kpi-card">
+                <span class="kpi-card__label">Общая выручка</span>
+                <strong class="kpi-card__value" id="statTotalRevenue"
+                  >0 ₽</strong
+                >
+              </article>
+
+              <article class="kpi-card">
+                <span class="kpi-card__label">В работе</span>
+                <strong
+                  class="kpi-card__value kpi-card__value--warning"
+                  id="statInProgress"
+                  >0</strong
+                >
+              </article>
+
+              <article class="kpi-card">
+                <span class="kpi-card__label">Выполнено</span>
+                <strong
+                  class="kpi-card__value kpi-card__value--success"
+                  id="statCompleted"
+                  >0</strong
+                >
+              </article>
+            </section>
+
+            <!-- Секция 2: Панель фильтров и сортировки -->
+            <section class="toolbar" aria-label="Фильтрация заказов">
+              <div
+                class="filter-tabs"
+                id="statusFilterGroup"
+                role="group"
+                aria-label="Фильтр по статусу">
+                <button
+                  type="button"
+                  class="filter-tab filter-tab--active"
+                  data-status="all">
+                  Все
+                </button>
+                <button type="button" class="filter-tab" data-status="new">
+                  Новые
+                </button>
+                <button type="button" class="filter-tab" data-status="paid">
+                  Оплачены
+                </button>
+                <button
+                  type="button"
+                  class="filter-tab"
+                  data-status="in_progress">
+                  В работе
+                </button>
+                <button
+                  type="button"
+                  class="filter-tab"
+                  data-status="completed">
+                  Выполнены
+                </button>
+                <button
+                  type="button"
+                  class="filter-tab"
+                  data-status="cancelled">
+                  Отменены
+                </button>
+              </div>
+
+              <div class="toolbar__sort">
+                <label for="sortSelect" class="toolbar__sort-label"
+                  >Сортировка:</label
+                >
+                <select id="sortSelect" class="select">
+                  <option value="createdAt-desc">
+                    Сначала новые (по дате)
+                  </option>
+                  <option value="createdAt-asc">
+                    Сначала старые (по дате)
+                  </option>
+                  <option value="totalPrice-desc">По убыванию суммы</option>
+                  <option value="totalPrice-asc">По возрастанию суммы</option>
+                </select>
+              </div>
+            </section>
+
+            <!-- Секция 3: Таблица заказов -->
+            <section class="table-card" aria-label="Список заказов">
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>№ Заказа</th>
+                      <th>Клиент</th>
+                      <th>Позиция и объем</th>
+                      <th class="text-right">Сумма</th>
+                      <th>Статус</th>
+                      <th>Дата</th>
+                      <th class="text-right">Действия</th>
+                    </tr>
+                  </thead>
+                  <!-- Сюда JS будет рендерить строки <tr> из массива orders -->
+                  <tbody id="ordersTableBody"></tbody>
+                </table>
+              </div>
+
+              <!-- Заглушка, если по фильтрам ничего не найдено (управляется через атрибут hidden) -->
+              <div class="empty-state" id="emptyState" hidden>
+                <p class="empty-state__title">Заказы не найдены</p>
+                <p class="empty-state__desc">
+                  Попробуйте изменить параметры поиска или сбросить фильтр
+                  статусов.
+                </p>
+              </div>
+            </section>
+          </div>
+          <!-- Экран 2: Аналитика (скрыт по умолчанию через атрибут hidden) -->
+          <div id="analyticsView" hidden>
+            <div class="page-header">
+              <h1 class="page-header__title">Аналитика продаж</h1>
+              <p class="page-header__subtitle">
+                Сводные показатели выручки, конверсия и структура заказов
+              </p>
+            </div>
+
+            <!-- Дополнительные финансовые метрики -->
+            <section
+              class="kpi-grid analytics-kpi"
+              aria-label="Финансовые показатели">
+              <article class="kpi-card">
+                <span class="kpi-card__label">Средний чек (оплаченные)</span>
+                <strong class="kpi-card__value" id="statAvgCheck">0 ₽</strong>
+              </article>
+
+              <article class="kpi-card">
+                <span class="kpi-card__label">В ожидании оплаты</span>
+                <strong
+                  class="kpi-card__value kpi-card__value--warning"
+                  id="statPendingRevenue"
+                  >0 ₽</strong
+                >
+              </article>
+
+              <article class="kpi-card">
+                <span class="kpi-card__label">Конверсия в оплату</span>
+                <strong
+                  class="kpi-card__value kpi-card__value--success"
+                  id="statConversionRate"
+                  >0%</strong
+                >
+              </article>
+
+              <article class="kpi-card">
+                <span class="kpi-card__label">Упущенная выручка (отмены)</span>
+                <strong class="kpi-card__value" id="statLostRevenue"
+                  >0 ₽</strong
+                >
+              </article>
+            </section>
+
+            <!-- Сетка графиков -->
+            <section class="analytics-grid" aria-label="Диаграммы">
+              <article class="chart-card">
+                <h2 class="chart-card__title">
+                  Распределение заказов по статусам
+                </h2>
+                <div class="bar-chart" id="statusChartContainer"></div>
+              </article>
+
+              <article class="chart-card">
+                <h2 class="chart-card__title">Топ клиентов по выручке</h2>
+                <div class="bar-chart" id="topClientsContainer"></div>
+              </article>
+            </section>
+          </div>
         </main>
       </div>
     </div>
@@ -235,7 +308,7 @@
               required />
           </div>
 
-          <div class="form__group">
+          <!-- <div class="form__group">
             <label for="productName" class="form__label"
               >Наименование товара *</label
             >
@@ -295,6 +368,65 @@
               <label for="status" class="form__label">Начальный статус</label>
               <select id="status" name="status" class="select">
                 <option value="new">Новый</option>
+                <option value="in_progress">В работе</option>
+                <option value="completed">Выполнен</option>
+              </select>
+            </div>
+          </div> -->
+          <div class="form__group">
+            <label for="productSelect" class="form__label"
+              >Наименование товара *</label
+            >
+            <select id="productSelect" name="productId" class="select" required>
+              <!-- Варианты подставятся из PRODUCTS_CATALOG через JS -->
+            </select>
+          </div>
+
+          <div class="form__row">
+            <div class="form__group">
+              <label for="quantity" class="form__label">Количество *</label>
+              <input
+                type="number"
+                id="quantity"
+                name="quantity"
+                class="input"
+                min="1"
+                step="1"
+                value="1"
+                required />
+            </div>
+
+            <div class="form__group">
+              <label for="unitDisplay" class="form__label"
+                >Ед. изм. и цена</label
+              >
+              <input
+                type="text"
+                id="unitDisplay"
+                class="input"
+                readonly
+                tabindex="-1" />
+            </div>
+          </div>
+
+          <div class="form__row">
+            <div class="form__group">
+              <label for="totalPrice" class="form__label"
+                >Итоговая сумма (₽)</label
+              >
+              <input
+                type="number"
+                id="totalPrice"
+                name="totalPrice"
+                class="input"
+                readonly
+                tabindex="-1" />
+            </div>
+
+            <div class="form__group">
+              <label for="status" class="form__label">Начальный статус</label>
+              <select id="status" name="status" class="select">
+                <option value="new">Ожидает оплаты</option>
                 <option value="in_progress">В работе</option>
                 <option value="completed">Выполнен</option>
               </select>

@@ -134,3 +134,104 @@ function renderTable(filteredOrders) {
     })
     .join("");
 }
+// Отрисовка экрана аналитики и графиков
+function renderAnalytics(allOrders) {
+  const paidOrders = allOrders.filter((o) =>
+    REVENUE_STATUSES.includes(o.status),
+  );
+  const pendingOrders = allOrders.filter((o) => o.status === "new");
+  const cancelledOrders = allOrders.filter((o) => o.status === "cancelled");
+
+  const paidRevenue = paidOrders.reduce((sum, o) => sum + o.totalPrice, 0);
+  const pendingRevenue = pendingOrders.reduce(
+    (sum, o) => sum + o.totalPrice,
+    0,
+  );
+  const lostRevenue = cancelledOrders.reduce((sum, o) => sum + o.totalPrice, 0);
+
+  const avgCheck =
+    paidOrders.length > 0 ? Math.round(paidRevenue / paidOrders.length) : 0;
+  const conversionRate =
+    allOrders.length > 0
+      ? Math.round((paidOrders.length / allOrders.length) * 100)
+      : 0;
+
+  document.getElementById("statAvgCheck").textContent =
+    currencyFormatter.format(avgCheck);
+  document.getElementById("statPendingRevenue").textContent =
+    currencyFormatter.format(pendingRevenue);
+  document.getElementById("statConversionRate").textContent =
+    `${conversionRate}%`;
+  document.getElementById("statLostRevenue").textContent =
+    currencyFormatter.format(lostRevenue);
+
+  // 1. График распределения заказов по статусам
+  const statusContainer = document.getElementById("statusChartContainer");
+  const totalCount = allOrders.length || 1;
+
+  const statusFillClasses = {
+    new: "",
+    paid: "bar-row__fill--priority",
+    in_progress: "bar-row__fill--warning",
+    completed: "bar-row__fill--success",
+    cancelled: "bar-row__fill--danger",
+  };
+
+  statusContainer.innerHTML = Object.entries(STATUS_CONFIG)
+    .map(([key, config]) => {
+      const count = allOrders.filter((o) => o.status === key).length;
+      const percent = Math.round((count / totalCount) * 100);
+      const fillClass = statusFillClasses[key] || "";
+
+      return `
+        <div class="bar-row">
+          <div class="bar-row__header">
+            <span class="bar-row__label">${escapeHtml(config.label)}</span>
+            <span class="bar-row__value">${count} шт. (${percent}%)</span>
+          </div>
+          <div class="bar-row__track">
+            <div class="bar-row__fill ${fillClass}" style="width: ${percent}%"></div>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  // 2. График "Топ клиентов по оплаченной выручке"
+  const clientsContainer = document.getElementById("topClientsContainer");
+  const clientTotals = {};
+
+  paidOrders.forEach((order) => {
+    clientTotals[order.clientName] =
+      (clientTotals[order.clientName] || 0) + order.totalPrice;
+  });
+
+  const sortedClients = Object.entries(clientTotals)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5);
+
+  if (sortedClients.length === 0) {
+    clientsContainer.innerHTML =
+      '<p class="empty-state__desc">Нет оплаченных заказов для построения рейтинга.</p>';
+    return;
+  }
+
+  const maxClientRevenue = sortedClients[0][1] || 1;
+
+  clientsContainer.innerHTML = sortedClients
+    .map(([clientName, sum]) => {
+      const percent = Math.round((sum / maxClientRevenue) * 100);
+      return `
+        <div class="bar-row">
+          <div class="bar-row__header">
+            <span class="bar-row__label">${escapeHtml(clientName)}</span>
+            <span class="bar-row__value">${currencyFormatter.format(sum)}</span>
+          </div>
+          <div class="bar-row__track">
+            <div class="bar-row__fill bar-row__fill--success" style="width: ${percent}%"></div>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+}

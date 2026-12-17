@@ -100,3 +100,26 @@ const initialOrders = [
     expiresAt: null,
   },
 ];
+const PRODUCTS_CATALOG = [
+  { id: "PRD-01", name: "Брус хвойный 150×150×6000", unit: "м³", price: 15500 },
+  { id: "PRD-02", name: "Доска обрезная 50×150×6000", unit: "шт.", price: 950 },
+  {
+    id: "PRD-03",
+    name: "Утеплитель базальтовый 100 мм",
+    unit: "уп.",
+    price: 1200,
+  },
+  {
+    id: "PRD-04",
+    name: "Металлочерепица Монтеррей RAL 7024",
+    unit: "м²",
+    price: 650,
+  },
+  { id: "PRD-05", name: "Цемент М500 (мешок 50 кг)", unit: "меш.", price: 520 },
+  {
+    id: "PRD-06",
+    name: "Фанера влагостойкая ФСФ 18 мм",
+    unit: "лист",
+    price: 2300,
+  },
+];

@@ -1,5 +1,6 @@
 const state = {
   orders: loadOrders(),
+  activeView: "orders", // 'orders' | 'analytics'
   searchQuery: "",
   statusFilter: "all",
   sortBy: "createdAt",
@@ -8,6 +9,18 @@ const state = {
 
 // Единая функция обновления экрана
 function updateApp() {
+  const ordersView = document.getElementById("ordersView");
+  const analyticsView = document.getElementById("analyticsView");
+
+  if (state.activeView === "analytics") {
+    ordersView.hidden = true;
+    analyticsView.hidden = false;
+    renderAnalytics(state.orders);
+    return;
+  }
+  ordersView.hidden = false;
+  analyticsView.hidden = true;
+
   renderKPI(state.orders);
 
   const query = state.searchQuery.trim().toLowerCase();
@@ -149,11 +162,41 @@ ordersTableBody.addEventListener("click", (event) => {
   updateApp();
 });
 
-// 5. Управление модальным окном (<dialog>)
+// 5. Управление модальным окном (<dialog>) и авторасчёт заказа
 const modal = document.getElementById("createOrderModal");
 const createForm = document.getElementById("createOrderForm");
+const productSelect = document.getElementById("productSelect");
+const quantityInput = document.getElementById("quantity");
+const unitDisplayInput = document.getElementById("unitDisplay");
+const totalPriceInput = document.getElementById("totalPrice");
+
+// Заполняем выпадающий список товаров из справочника PRODUCTS_CATALOG
+function initProductSelect() {
+  productSelect.innerHTML = PRODUCTS_CATALOG.map(
+    (product) =>
+      `<option value="${product.id}">${product.name} (${currencyFormatter.format(product.price)} / ${product.unit})</option>`,
+  ).join("");
+}
+
+// Автоматический пересчёт единицы измерения и итоговой суммы
+function recalculateOrderForm() {
+  const selectedProduct = PRODUCTS_CATALOG.find(
+    (p) => p.id === productSelect.value,
+  );
+  if (!selectedProduct) return;
+
+  const qty = Math.max(1, Number(quantityInput.value) || 1);
+  unitDisplayInput.value = `${selectedProduct.unit} × ${currencyFormatter.format(selectedProduct.price)}`;
+  totalPriceInput.value = selectedProduct.price * qty;
+}
+
+productSelect.addEventListener("change", recalculateOrderForm);
+quantityInput.addEventListener("input", recalculateOrderForm);
 
 document.getElementById("openCreateModalBtn").addEventListener("click", () => {
+  initProductSelect();
+  createForm.reset();
+  recalculateOrderForm();
   modal.showModal();
 });
 
@@ -165,7 +208,6 @@ document.getElementById("cancelModalBtn").addEventListener("click", () => {
   modal.close();
 });
 
-// Закрытие по клику на тёмный фон (backdrop)
 modal.addEventListener("click", (event) => {
   if (event.target === modal) {
     modal.close();
@@ -177,19 +219,26 @@ createForm.addEventListener("submit", (event) => {
   event.preventDefault();
 
   const formData = new FormData(createForm);
-  const today = new Date().toISOString().split("T")[0];
+  const selectedProduct = PRODUCTS_CATALOG.find(
+    (p) => p.id === formData.get("productId"),
+  );
+  if (!selectedProduct) return;
 
+  const qty = Math.max(1, Number(formData.get("quantity")) || 1);
   const selectedStatus = formData.get("status");
+  const today = new Date().toISOString().split("T")[0];
 
   const newOrder = {
     id: generateNextOrderId(state.orders),
     clientName: formData.get("clientName").trim(),
     clientPhone: formData.get("clientPhone").trim(),
-    productName: formData.get("productName").trim(),
-    quantity: Number(formData.get("quantity")),
-    unit: formData.get("unit"),
-    totalPrice: Number(formData.get("totalPrice")),
+    productName: selectedProduct.name,
+    quantity: qty,
+    unit: selectedProduct.unit,
+    totalPrice: selectedProduct.price * qty,
     status: selectedStatus,
+    // Если заказ создан сразу в работу или выполнен в обход кассы — ставим на особый контроль
+    isSpecialControl: selectedStatus !== "new",
     createdAt: today,
     expiresAt: selectedStatus === "new" ? Date.now() + 2 * 60 * 1000 : null,
   };
@@ -208,7 +257,6 @@ document.getElementById("resetDemoDataBtn").addEventListener("click", () => {
   updateApp();
 });
 
-// Первый запуск при загрузке страницы
 // Имитация автоматического сигнала от кассы / эквайринга
 ordersTableBody.addEventListener("click", (event) => {
   const payBtn = event.target.closest('[data-action="simulate-payment"]');
@@ -255,52 +303,7 @@ setInterval(() => {
       timerEl.textContent = formatTimeLeft(expiresAt);
     });
 }, 1000);
-// // Перетаскивание таблицы мышью (Drag-to-Scroll) + прокрутка колесиком
-// const tableResponsive = document.querySelector(".table-responsive");
 
-// if (tableResponsive) {
-//   let isDown = false;
-//   let startX = 0;
-//   let scrollLeftStart = 0;
-
-//   tableResponsive.addEventListener("mousedown", (event) => {
-//     const scrollbarHeight =
-//       tableResponsive.offsetHeight - tableResponsive.clientHeight;
-//     const scrollbarTop =
-//       tableResponsive.getBoundingClientRect().bottom - scrollbarHeight;
-
-//     if (event.button !== 0 || event.clientY >= scrollbarTop) return;
-//     // Не перехватываем клик по селекту, кнопкам и ссылкам
-//     if (event.target.closest("select, button, a, input")) return;
-//     isDown = true;
-//     tableResponsive.style.cursor = "grabbing";
-//     startX = event.pageX - tableResponsive.offsetLeft;
-//     scrollLeftStart = tableResponsive.scrollLeft;
-//   });
-
-//   window.addEventListener("mouseup", () => {
-//     isDown = false;
-//     tableResponsive.style.cursor = "";
-//   });
-
-//   tableResponsive.addEventListener("mousemove", (event) => {
-//     if (!isDown) return;
-//     event.preventDefault();
-//     const x = event.pageX - tableResponsive.offsetLeft;
-//     const walk = (x - startX) * 1.5;
-//     tableResponsive.scrollLeft = scrollLeftStart - walk;
-//   });
-
-//   tableResponsive.addEventListener(
-//     "wheel",
-//     (event) => {
-//       if (event.deltaX !== 0 || event.deltaY === 0) return;
-//       event.preventDefault();
-//       tableResponsive.scrollLeft += event.deltaY;
-//     },
-//     { passive: false },
-//   );
-// }
 // Перетаскивание таблицы зажатой левой кнопкой мыши + прокрутка колесиком
 const tableResponsive = document.querySelector(".table-responsive");
 
@@ -341,3 +344,27 @@ if (tableResponsive) {
     tableResponsive.style.userSelect = "";
   });
 }
+// Переключение разделов меню в сайдбаре (Заказы / Аналитика)
+document.querySelector(".sidebar__nav").addEventListener("click", (event) => {
+  const link = event.target.closest(".nav-list__link");
+  if (!link) return;
+
+  const targetHash = link.getAttribute("href");
+  if (targetHash !== "#orders" && targetHash !== "#analytics") {
+    event.preventDefault();
+    alert("Этот раздел находится в разработке.");
+    return;
+  }
+
+  event.preventDefault();
+  document.querySelectorAll(".nav-list__link").forEach((item) => {
+    item.classList.remove("nav-list__link--active");
+  });
+  link.classList.add("nav-list__link--active");
+
+  state.activeView = targetHash.replace("#", "");
+  updateApp();
+});
+
+// Первый запуск при загрузке страницы
+updateApp();
