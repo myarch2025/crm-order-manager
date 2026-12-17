@@ -591,3 +591,20 @@
     grid-template-columns: 1fr;
   }
 }
+/* Метка нестандартного заказа (оформлен в обход кассы) */
+.special-flag {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #92400e;
+  background-color: #fef3c7;
+  border: 1px solid #fcd34d;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.data-table tbody tr.row--special {
+  background-color: #fffdf5;
+}

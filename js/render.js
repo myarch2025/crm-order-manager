@@ -68,6 +68,10 @@ function renderTable(filteredOrders) {
 
   tbody.innerHTML = filteredOrders
     .map((order) => {
+      const specialMarkHtml = order.isSpecialControl
+        ? `<span class="special-flag" title="Заказ создан в обход этапа оплаты через кассу">⚠️ Особый контроль</span> `
+        : "";
+
       const statusInfo = STATUS_CONFIG[order.status] || STATUS_CONFIG.new;
       const allowedStatuses = [order.status, ...statusInfo.allowedNext];
       const isFinalStatus = statusInfo.allowedNext.length === 0;
@@ -95,8 +99,8 @@ function renderTable(filteredOrders) {
           : "";
 
       return `
-      <tr data-id="${escapeHtml(order.id)}">
-        <td><span class="cell-main">${escapeHtml(order.id)}</span></td>
+      <tr data-id="${escapeHtml(order.id)}" class="${order.isSpecialControl ? "row--special" : ""}">
+        <td><span class="cell-main">${escapeHtml(order.id)}</span>  ${specialMarkHtml}</td>
         <td>
           <span class="cell-main">${escapeHtml(order.clientName)}</span>
           <span class="cell-sub">${escapeHtml(order.clientPhone)}</span>
