@@ -255,3 +255,89 @@ setInterval(() => {
       timerEl.textContent = formatTimeLeft(expiresAt);
     });
 }, 1000);
+// // Перетаскивание таблицы мышью (Drag-to-Scroll) + прокрутка колесиком
+// const tableResponsive = document.querySelector(".table-responsive");
+
+// if (tableResponsive) {
+//   let isDown = false;
+//   let startX = 0;
+//   let scrollLeftStart = 0;
+
+//   tableResponsive.addEventListener("mousedown", (event) => {
+//     const scrollbarHeight =
+//       tableResponsive.offsetHeight - tableResponsive.clientHeight;
+//     const scrollbarTop =
+//       tableResponsive.getBoundingClientRect().bottom - scrollbarHeight;
+
+//     if (event.button !== 0 || event.clientY >= scrollbarTop) return;
+//     // Не перехватываем клик по селекту, кнопкам и ссылкам
+//     if (event.target.closest("select, button, a, input")) return;
+//     isDown = true;
+//     tableResponsive.style.cursor = "grabbing";
+//     startX = event.pageX - tableResponsive.offsetLeft;
+//     scrollLeftStart = tableResponsive.scrollLeft;
+//   });
+
+//   window.addEventListener("mouseup", () => {
+//     isDown = false;
+//     tableResponsive.style.cursor = "";
+//   });
+
+//   tableResponsive.addEventListener("mousemove", (event) => {
+//     if (!isDown) return;
+//     event.preventDefault();
+//     const x = event.pageX - tableResponsive.offsetLeft;
+//     const walk = (x - startX) * 1.5;
+//     tableResponsive.scrollLeft = scrollLeftStart - walk;
+//   });
+
+//   tableResponsive.addEventListener(
+//     "wheel",
+//     (event) => {
+//       if (event.deltaX !== 0 || event.deltaY === 0) return;
+//       event.preventDefault();
+//       tableResponsive.scrollLeft += event.deltaY;
+//     },
+//     { passive: false },
+//   );
+// }
+// Перетаскивание таблицы зажатой левой кнопкой мыши + прокрутка колесиком
+const tableResponsive = document.querySelector(".table-responsive");
+
+if (tableResponsive) {
+  let isDragging = false;
+  let startX = 0;
+  let startScrollLeft = 0;
+
+  tableResponsive.addEventListener("mousedown", (event) => {
+    // 1. Работаем только по левой кнопке мыши (button === 0)
+    if (event.button !== 0) return;
+
+    // 2. Не перехватываем клик по интерактивным элементам
+    if (event.target.closest("select, button, a, input")) return;
+
+    // 3. Не перехватываем клик по самой полосе прокрутки внизу
+    const rect = tableResponsive.getBoundingClientRect();
+    if (event.clientY > rect.top + tableResponsive.clientHeight) return;
+
+    isDragging = true;
+    startX = event.pageX;
+    startScrollLeft = tableResponsive.scrollLeft;
+    tableResponsive.style.cursor = "grabbing";
+    tableResponsive.style.userSelect = "none"; // Запрещаем выделение текста при перетаскивании
+  });
+
+  window.addEventListener("mousemove", (event) => {
+    if (!isDragging) return;
+    event.preventDefault();
+    const deltaX = event.pageX - startX;
+    tableResponsive.scrollLeft = startScrollLeft - deltaX;
+  });
+
+  window.addEventListener("mouseup", () => {
+    if (!isDragging) return;
+    isDragging = false;
+    tableResponsive.style.cursor = "";
+    tableResponsive.style.userSelect = "";
+  });
+}
