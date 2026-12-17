@@ -28,7 +28,11 @@ function updateApp() {
   const processedOrders = state.orders
     .filter((order) => {
       const matchesStatus =
-        state.statusFilter === "all" || order.status === state.statusFilter;
+        state.statusFilter === "all" ||
+        (state.statusFilter === "special"
+          ? Boolean(order.isSpecialControl)
+          : order.status === state.statusFilter);
+
       const matchesSearch =
         order.id.toLowerCase().includes(query) ||
         order.clientName.toLowerCase().includes(query) ||
