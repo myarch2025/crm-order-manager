@@ -55,11 +55,20 @@
               >Поиск заказов</label
             >
             <input
-              type="search"
+              type="text"
               id="searchInput"
               class="input input--search"
               placeholder="Поиск по номеру (ORD-1001) или клиенту..."
               autocomplete="off" />
+            <button
+              type="button"
+              id="clearSearchBtn"
+              class="search-clear-btn"
+              title="Очистить поиск"
+              aria-label="Очистить поиск"
+              hidden>
+              &times;
+            </button>
           </div>
 
           <div class="topbar__actions">
@@ -163,6 +172,13 @@
               </div>
 
               <div class="toolbar__sort">
+                <button
+                  type="button"
+                  id="resetFiltersBtn"
+                  class="btn btn--secondary btn--sm"
+                  hidden>
+                  Сбросить фильтры
+                </button>
                 <label for="sortSelect" class="toolbar__sort-label"
                   >Сортировка:</label
                 >
@@ -206,6 +222,13 @@
                   Попробуйте изменить параметры поиска или сбросить фильтр
                   статусов.
                 </p>
+                <button
+                  type="button"
+                  class="btn btn--secondary"
+                  id="clearFiltersBtn"
+                  style="margin-top: 12px">
+                  Сбросить поиск и фильтры
+                </button>
               </div>
             </section>
           </div>

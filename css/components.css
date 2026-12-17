@@ -608,3 +608,41 @@
 .data-table tbody tr.row--special {
   background-color: #fffdf5;
 }
+/* Кастомный постоянный крестик в поле поиска */
+.input--search {
+  padding-right: 34px;
+}
+
+.search-clear-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  border: none;
+  background-color: var(--color-border);
+  color: var(--color-text-main);
+  border-radius: var(--radius-pill);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.search-clear-btn:hover {
+  background-color: #cbd5e1;
+}
+
+.search-clear-btn[hidden],
+#resetFiltersBtn[hidden] {
+  display: none;
+}
+
+.btn--sm {
+  height: 38px;
+  padding: 0 12px;
+  font-size: 13px;
+  white-space: nowrap;
+}

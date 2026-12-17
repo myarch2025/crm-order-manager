@@ -12,6 +12,10 @@ function updateApp() {
   const ordersView = document.getElementById("ordersView");
   const analyticsView = document.getElementById("analyticsView");
 
+  // Cкрываtv строку поиска на экране «Аналитика»
+  document.querySelector(".topbar__search").hidden =
+    state.activeView === "analytics";
+
   if (state.activeView === "analytics") {
     ordersView.hidden = true;
     analyticsView.hidden = false;
@@ -24,7 +28,18 @@ function updateApp() {
   renderKPI(state.orders);
 
   const query = state.searchQuery.trim().toLowerCase();
+  // Показываем крестик в поиске, пока есть хотя бы 1 символ
+  const clearSearchBtn = document.getElementById("clearSearchBtn");
+  if (clearSearchBtn) {
+    clearSearchBtn.hidden = state.searchQuery.length === 0;
+  }
 
+  // Показываем кнопку "Сбросить фильтры", если введён поиск ИЛИ выбран не "Все"
+  const resetFiltersBtn = document.getElementById("resetFiltersBtn");
+  if (resetFiltersBtn) {
+    const hasActiveFilters = query.length > 0 || state.statusFilter !== "all";
+    resetFiltersBtn.hidden = !hasActiveFilters;
+  }
   const processedOrders = state.orders
     .filter((order) => {
       const matchesStatus =
@@ -405,6 +420,59 @@ document.querySelector(".sidebar__nav").addEventListener("click", (event) => {
   state.activeView = targetHash.replace("#", "");
   updateApp();
 });
+// Сброс поиска и фильтров из заглушки "Заказы не найдены"
+const clearFiltersBtn = document.getElementById("clearFiltersBtn");
+if (clearFiltersBtn) {
+  clearFiltersBtn.addEventListener("click", () => {
+    state.searchQuery = "";
+    state.statusFilter = "all";
+
+    document.getElementById("searchInput").value = "";
+    document.querySelectorAll(".filter-tab").forEach((btn) => {
+      btn.classList.toggle("filter-tab--active", btn.dataset.status === "all");
+    });
+
+    updateApp();
+  });
+}
+const searchInputEl = document.getElementById("searchInput");
+
+// Очистка только строки поиска по клику на крестик
+document.getElementById("clearSearchBtn")?.addEventListener("click", () => {
+  state.searchQuery = "";
+  searchInputEl.value = "";
+  searchInputEl.focus();
+  updateApp();
+});
+
+// Очистка строки поиска по клавише Escape
+searchInputEl?.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && state.searchQuery.length > 0) {
+    state.searchQuery = "";
+    searchInputEl.value = "";
+    updateApp();
+  }
+});
+
+// Единая функция полного сброса поиска и вкладок статусов
+function resetAllFilters() {
+  state.searchQuery = "";
+  state.statusFilter = "all";
+  searchInputEl.value = "";
+
+  document.querySelectorAll(".filter-tab").forEach((btn) => {
+    btn.classList.toggle("filter-tab--active", btn.dataset.status === "all");
+  });
+
+  updateApp();
+}
+
+document
+  .getElementById("resetFiltersBtn")
+  ?.addEventListener("click", resetAllFilters);
+document
+  .getElementById("clearFiltersBtn")
+  ?.addEventListener("click", resetAllFilters);
 
 // Первый запуск при загрузке страницы
 updateApp();
