@@ -1,6 +1,6 @@
 const state = {
   orders: loadOrders(),
-  activeView: "orders", // 'orders' | 'analytics'
+  activeView: "orders", // 'orders' | 'analytics' | 'clients'
   searchQuery: "",
   statusFilter: "all",
   sortBy: "createdAt",
@@ -11,35 +11,53 @@ const state = {
 function updateApp() {
   const ordersView = document.getElementById("ordersView");
   const analyticsView = document.getElementById("analyticsView");
-
-  // Cкрываtv строку поиска на экране «Аналитика»
-  document.querySelector(".topbar__search").hidden =
-    state.activeView === "analytics";
-
-  if (state.activeView === "analytics") {
-    ordersView.hidden = true;
-    analyticsView.hidden = false;
-    renderAnalytics(state.orders);
-    return;
-  }
-  ordersView.hidden = false;
-  analyticsView.hidden = true;
-
-  renderKPI(state.orders);
+  const clientsView = document.getElementById("clientsView");
+  const topbarSearch = document.querySelector(".topbar__search");
+  const searchInput = document.getElementById("searchInput");
 
   const query = state.searchQuery.trim().toLowerCase();
-  // Показываем крестик в поиске, пока есть хотя бы 1 символ
+
+  // 1. Постоянный крестик очистки горит всегда, когда в поиске есть текст
   const clearSearchBtn = document.getElementById("clearSearchBtn");
   if (clearSearchBtn) {
     clearSearchBtn.hidden = state.searchQuery.length === 0;
   }
 
-  // Показываем кнопку "Сбросить фильтры", если введён поиск ИЛИ выбран не "Все"
+  // 2. Скрываем поиск в Аналитике и меняем подсказку под текущий раздел
+  if (topbarSearch) {
+    topbarSearch.hidden = state.activeView === "analytics";
+  }
+  if (searchInput) {
+    searchInput.placeholder =
+      state.activeView === "clients"
+        ? "Поиск по имени клиента или телефону..."
+        : "Поиск по номеру (ORD-1001) или клиенту...";
+  }
+
+  // 3. Переключаем видимость экранов
+  ordersView.hidden = state.activeView !== "orders";
+  analyticsView.hidden = state.activeView !== "analytics";
+  clientsView.hidden = state.activeView !== "clients";
+
+  if (state.activeView === "analytics") {
+    renderAnalytics(state.orders);
+    return;
+  }
+
+  if (state.activeView === "clients") {
+    renderClients(state.orders, state.searchQuery);
+    return;
+  }
+
+  // 4. Кнопка "Сбросить фильтры" в панели заказов
   const resetFiltersBtn = document.getElementById("resetFiltersBtn");
   if (resetFiltersBtn) {
     const hasActiveFilters = query.length > 0 || state.statusFilter !== "all";
     resetFiltersBtn.hidden = !hasActiveFilters;
   }
+
+  renderKPI(state.orders);
+
   const processedOrders = state.orders
     .filter((order) => {
       const matchesStatus =
@@ -56,14 +74,13 @@ function updateApp() {
       return matchesStatus && matchesSearch;
     })
     .sort((a, b) => {
-      // 1. Приоритет бизнес-логики: заказы 'paid' всегда поднимаются на самый верх
+      // Приоритет бизнес-логики: заказы 'paid' всегда поднимаются на самый верх
       const isAPaid = a.status === "paid";
       const isBPaid = b.status === "paid";
 
-      if (isAPaid && !isBPaid) return -1; // a идёт выше b
-      if (!isAPaid && isBPaid) return 1; // b идёт выше a
+      if (isAPaid && !isBPaid) return -1;
+      if (!isAPaid && isBPaid) return 1;
 
-      // 2. Обычная сортировка (по дате или сумме) для остальных заказов и внутри группы 'paid'
       const direction = state.sortOrder === "asc" ? 1 : -1;
 
       if (state.sortBy === "totalPrice") {
@@ -190,7 +207,7 @@ ordersTableBody.addEventListener("click", (event) => {
 
   // Запрещаем удалять выполненные заказы (опционально, но защищает отчётность)
   if (targetOrder.status === "completed") {
-    alert("Нельзя удалить выполненный заказ.");
+    showToast("Нельзя удалить выполненный или контрольный заказ", "danger");
     return;
   }
 
@@ -213,7 +230,6 @@ ordersTableBody.addEventListener("click", (event) => {
     targetOrder.cancelReason = reason.trim();
     targetOrder.isSpecialControl = false; // Снимаем с контроля, так как причина зафиксирована
   }
-
   updateApp();
 });
 
@@ -328,6 +344,7 @@ ordersTableBody.addEventListener("click", (event) => {
     targetOrder.expiresAt = null;
     saveOrders(state.orders);
     updateApp();
+    showToast("Оплата по заказу ${orderId} подтверждена!", "success");
   }
 });
 
@@ -405,9 +422,13 @@ document.querySelector(".sidebar__nav").addEventListener("click", (event) => {
   if (!link) return;
 
   const targetHash = link.getAttribute("href");
-  if (targetHash !== "#orders" && targetHash !== "#analytics") {
+  if (
+    targetHash !== "#orders" &&
+    targetHash !== "#analytics" &&
+    targetHash !== "#clients"
+  ) {
     event.preventDefault();
-    alert("Этот раздел находится в разработке.");
+    showToast("Раздел «Номенклатура» находится в разработке", "info");
     return;
   }
 
@@ -418,6 +439,10 @@ document.querySelector(".sidebar__nav").addEventListener("click", (event) => {
   link.classList.add("nav-list__link--active");
 
   state.activeView = targetHash.replace("#", "");
+  state.searchQuery = "";
+  searchInputEl.value = "";
+  updateApp();
+
   updateApp();
 });
 // Сброс поиска и фильтров из заглушки "Заказы не найдены"
@@ -473,6 +498,65 @@ document
 document
   .getElementById("clearFiltersBtn")
   ?.addEventListener("click", resetAllFilters);
+
+document
+  .getElementById("clearClientsSearchBtn")
+  ?.addEventListener("click", resetAllFilters);
+
+// Переход из карточки клиента к его заказам
+document
+  .getElementById("clientsTableBody")
+  ?.addEventListener("click", (event) => {
+    const btn = event.target.closest('[data-action="filter-client-orders"]');
+    if (!btn) return;
+
+    const clientName = btn.dataset.client;
+    state.activeView = "orders";
+    state.statusFilter = "all";
+    state.searchQuery = clientName;
+
+    document.getElementById("searchInput").value = clientName;
+
+    document.querySelectorAll(".nav-list__link").forEach((link) => {
+      link.classList.toggle(
+        "nav-list__link--active",
+        link.getAttribute("href") === "#orders",
+      );
+    });
+
+    document.querySelectorAll(".filter-tab").forEach((tab) => {
+      tab.classList.toggle("filter-tab--active", tab.dataset.status === "all");
+    });
+
+    updateApp();
+  });
+document
+  .getElementById("clearClientsSearchBtn")
+  ?.addEventListener("click", resetAllFilters);
+document
+  .getElementById("resetClientsToolbarBtn")
+  ?.addEventListener("click", resetAllFilters);
+
+// Если пользователь ввёл номер заказа в "Клиентах" — перекидываем его в "Заказы" с этим же запросом
+document
+  .getElementById("searchInOrdersFallbackBtn")
+  ?.addEventListener("click", () => {
+    state.activeView = "orders";
+    state.statusFilter = "all";
+
+    document.querySelectorAll(".nav-list__link").forEach((link) => {
+      link.classList.toggle(
+        "nav-list__link--active",
+        link.getAttribute("href") === "#orders",
+      );
+    });
+
+    document.querySelectorAll(".filter-tab").forEach((tab) => {
+      tab.classList.toggle("filter-tab--active", tab.dataset.status === "all");
+    });
+
+    updateApp();
+  });
 
 // Первый запуск при загрузке страницы
 updateApp();

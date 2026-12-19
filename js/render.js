@@ -61,9 +61,10 @@ function renderTable(filteredOrders) {
   if (filteredOrders.length === 0) {
     tbody.innerHTML = "";
     emptyState.hidden = false;
+    emptyState.classList.add("empty-state--warning");
     return;
   }
-
+  emptyState.classList.remove("empty-state--warning");
   emptyState.hidden = true;
 
   tbody.innerHTML = filteredOrders
@@ -266,4 +267,158 @@ function renderAnalytics(allOrders) {
       `;
     })
     .join("");
+}
+// Агрегация и отрисовка базы клиентов из массива заказов
+function renderClients(allOrders, searchQuery = "") {
+  // 1. Группируем заказы по имени клиента
+  const clientsMap = allOrders.reduce((acc, order) => {
+    const key = order.clientName.trim();
+    if (!acc[key]) {
+      acc[key] = {
+        name: key,
+        phone: order.clientPhone,
+        ordersCount: 0,
+        paidSum: 0,
+        debtSum: 0,
+        lastOrderDate: order.createdAt,
+      };
+    }
+
+    const client = acc[key];
+    client.ordersCount += 1;
+
+    if (order.createdAt >= client.lastOrderDate) {
+      client.lastOrderDate = order.createdAt;
+      client.phone = order.clientPhone;
+    }
+
+    if (REVENUE_STATUSES.includes(order.status) && !order.isSpecialControl) {
+      client.paidSum += order.totalPrice;
+    }
+
+    if (order.isSpecialControl && order.status !== "cancelled") {
+      client.debtSum += order.totalPrice;
+    }
+
+    return acc;
+  }, {});
+
+  const allClients = Object.values(clientsMap).sort(
+    (a, b) => b.paidSum - a.paidSum,
+  );
+
+  // 2. Считаем 4 верхние карточки KPI
+  const repeatCount = allClients.filter((c) => c.ordersCount >= 2).length;
+  const debtorsCount = allClients.filter((c) => c.debtSum > 0).length;
+  const maxLtv = allClients.length > 0 ? allClients[0].paidSum : 0;
+
+  document.getElementById("statUniqueClients").textContent = allClients.length;
+  document.getElementById("statRepeatClients").textContent = repeatCount;
+  document.getElementById("statDebtorClients").textContent = debtorsCount;
+  document.getElementById("statTopClientLtv").textContent =
+    currencyFormatter.format(maxLtv);
+
+  // 3. Фильтруем список клиентов по имени или телефону
+  const query = String(searchQuery).trim().toLowerCase();
+
+  // Показываем верхнюю панель с кнопкой "Сбросить поиск", пока в строке поиска есть текст
+  const clientsToolbar = document.getElementById("clientsToolbar");
+  if (clientsToolbar) {
+    clientsToolbar.hidden = query.length === 0;
+  }
+
+  const filteredClients = query
+    ? allClients.filter(
+        (c) =>
+          c.name.toLowerCase().includes(query) ||
+          c.phone.toLowerCase().includes(query),
+      )
+    : allClients;
+
+  const tbody = document.getElementById("clientsTableBody");
+  const emptyState = document.getElementById("clientsEmptyState");
+
+  if (filteredClients.length === 0) {
+    tbody.innerHTML = "";
+    emptyState.hidden = false;
+    // Проверяем, не пытается ли менеджер искать по номеру заказа (ORD-...)
+    const isOrderQuery = query.startsWith("ord") || /^\d{4,}$/.test(query);
+    const titleEl = document.getElementById("clientsEmptyTitle");
+    const descEl = document.getElementById("clientsEmptyDesc");
+    const fallbackBtn = document.getElementById("searchInOrdersFallbackBtn");
+    if (isOrderQuery) {
+      titleEl.textContent = "Похоже, вы ввели номер заказа";
+      descEl.textContent =
+        "В разделе «Клиенты» поиск работает только по имени покупателя или телефону.";
+      if (fallbackBtn) fallbackBtn.hidden = false;
+    } else {
+      titleEl.textContent = "Клиенты не найдены";
+      descEl.textContent =
+        "Проверьте правильность ввода: поиск работает по имени клиента или телефону.";
+      if (fallbackBtn) fallbackBtn.hidden = true;
+    }
+    return;
+  }
+
+  emptyState.hidden = true;
+
+  tbody.innerHTML = filteredClients
+    .map((client) => {
+      const debtHtml =
+        client.debtSum > 0
+          ? `<span class="badge badge--orange">${currencyFormatter.format(client.debtSum)}</span>`
+          : `<span class="cell-sub">Нет</span>`;
+
+      return `
+      <tr>
+        <td>
+          <span class="cell-main">${escapeHtml(client.name)}</span>
+          <span class="cell-sub">${escapeHtml(client.phone)}</span>
+        </td>
+        <td class="text-right"><span class="cell-main">${client.ordersCount}</span></td>
+        <td class="text-right"><span class="cell-price">${currencyFormatter.format(client.paidSum)}</span></td>
+        <td class="text-right">${debtHtml}</td>
+        <td>${escapeHtml(formatDate(client.lastOrderDate))}</td>
+        <td class="text-right">
+          <button
+            type="button"
+            class="btn btn--secondary btn--sm"
+            data-action="filter-client-orders"
+            data-client="${escapeHtml(client.name)}"
+          >
+            Заказы &rarr;
+          </button>
+        </td>
+      </tr>
+    `;
+    })
+    .join("");
+}
+// Показ яркого всплывающего уведомления (type: 'info' | 'warning' | 'danger' | 'success')
+function showToast(message, type = "warning", duration = 3800) {
+  const container = document.getElementById("toastContainer");
+  if (!container) return;
+
+  const icons = {
+    info: "ℹ️",
+    warning: "⚠️",
+    danger: "⛔",
+    success: "✅",
+  };
+
+  const toast = document.createElement("div");
+  toast.className = `toast toast--${type}`;
+  toast.innerHTML = `
+    <span class="toast__icon">${icons[type] || "⚠️"}</span>
+    <span class="toast__text">${escapeHtml(message)}</span>
+  `;
+
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.opacity = "0";
+    toast.style.transform = "translateY(8px)";
+    toast.style.transition = "opacity 0.2s ease, transform 0.2s ease";
+    setTimeout(() => toast.remove(), 220);
+  }, duration);
 }

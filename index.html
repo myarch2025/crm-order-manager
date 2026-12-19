@@ -291,6 +291,130 @@
               </article>
             </section>
           </div>
+
+          <!-- Экран 3: База клиентов (на одном уровне с ordersView и analyticsView) -->
+          <div id="clientsView" hidden>
+            <div class="page-header">
+              <h1 class="page-header__title">База клиентов</h1>
+              <p class="page-header__subtitle">
+                Сводный реестр покупателей, история покупок и контроль
+                задолженности
+              </p>
+            </div>
+
+            <!-- KPI по клиентской базе -->
+            <section class="kpi-grid" aria-label="Показатели клиентской базы">
+              <article class="kpi-card">
+                <span class="kpi-card__label">Всего клиентов</span>
+                <strong class="kpi-card__value" id="statUniqueClients"
+                  >0</strong
+                >
+              </article>
+
+              <article class="kpi-card">
+                <span class="kpi-card__label">Постоянные (2+ заказа)</span>
+                <strong
+                  class="kpi-card__value kpi-card__value--success"
+                  id="statRepeatClients"
+                  >0</strong
+                >
+              </article>
+
+              <article class="kpi-card">
+                <span class="kpi-card__label">Клиенты с долгом (контроль)</span>
+                <strong
+                  class="kpi-card__value kpi-card__value--warning"
+                  id="statDebtorClients"
+                  >0</strong
+                >
+              </article>
+
+              <article class="kpi-card">
+                <span class="kpi-card__label">Лучший клиент (LTV)</span>
+                <strong class="kpi-card__value" id="statTopClientLtv"
+                  >0 ₽</strong
+                >
+              </article>
+            </section>
+
+            <!-- Панель управления для раздела Клиенты (появляется при активном поиске) -->
+            <section
+              class="toolbar"
+              id="clientsToolbar"
+              hidden
+              aria-label="Управление списком клиентов">
+              <span class="toolbar__sort-label" id="clientsSearchInfo"
+                >Активен поиск по базе клиентов</span
+              >
+              <button
+                type="button"
+                class="btn btn--secondary btn--sm"
+                id="resetClientsToolbarBtn">
+                Сбросить поиск
+              </button>
+            </section>
+
+            <!-- Таблица клиентов -->
+            <section class="table-card" aria-label="Список клиентов">
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Клиент и телефон</th>
+                      <th class="text-right">Всего заказов</th>
+                      <th class="text-right">Оплачено (LTV)</th>
+                      <th class="text-right">Долг (На контроле)</th>
+                      <th>Последний заказ</th>
+                      <th class="text-right">Действия</th>
+                    </tr>
+                  </thead>
+                  <tbody id="clientsTableBody"></tbody>
+                </table>
+              </div>
+              <div class="empty-state" id="clientsEmptyState" hidden>
+                <p class="empty-state__title" id="clientsEmptyTitle">
+                  Клиенты не найдены
+                </p>
+                <p class="empty-state__desc" id="clientsEmptyDesc">
+                  Поиск выполняется только по имени клиента или номеру телефона.
+                </p>
+                <div
+                  style="
+                    display: flex;
+                    gap: 10px;
+                    justify-content: center;
+                    margin-top: 12px;
+                  ">
+                  <button
+                    type="button"
+                    class="btn btn--secondary"
+                    id="clearClientsSearchBtn">
+                    Сбросить поиск
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn--primary"
+                    id="searchInOrdersFallbackBtn"
+                    hidden>
+                    Найти этот заказ в «Заказах» &rarr;
+                  </button>
+                </div>
+              </div>
+              <!-- <div class="empty-state" id="clientsEmptyState" hidden>
+                <p class="empty-state__title">Клиенты не найдены</p>
+                <p class="empty-state__desc">
+                  Попробуйте изменить поисковый запрос в верхней панели.
+                </p>
+                <button
+                  type="button"
+                  class="btn btn--secondary"
+                  id="clearClientsSearchBtn"
+                  style="margin-top: 12px">
+                  Сбросить поиск
+                </button>
+              </div> -->
+            </section>
+          </div>
         </main>
       </div>
     </div>
@@ -473,6 +597,10 @@
         </form>
       </div>
     </dialog>
+
+    <!-- Контейнер для всплывающих уведомлений (Toasts) -->
+    <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
     <script src="js/data.js"></script>
     <script src="js/storage.js"></script>
     <script src="js/render.js"></script>
